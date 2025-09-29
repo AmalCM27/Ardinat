@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Amal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+        }
+
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #4facfe);
+            background-size: 400% 400%;
+            animation: gradientFlow 15s ease infinite;
+            z-index: -1;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: particleFloat 20s linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: clamp(10px, 2vh, 20px);
+            z-index: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .puzzle-container {
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: clamp(15px, 3vw, 30px);
+            padding: clamp(20px, 4vh, 50px) clamp(15px, 4vw, 50px);
+            width: 100%;
+            max-width: min(700px, 95vw);
+            text-align: center;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.5),
+                0 0 60px rgba(102, 126, 234, 0.3),
+                inset 0 0 30px rgba(255, 255, 255, 0.05);
+            animation: containerFloat 6s ease-in-out infinite;
+            margin: auto;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+
+        @keyframes containerFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .puzzle-header {
+            margin-bottom: clamp(15px, 3vh, 35px);
+        }
+
+        .puzzle-title {
+            font-size: clamp(1.2rem, 4.5vw, 2.5rem);
+            color: #fff;
+            text-shadow: 
+                0 0 15px rgba(102, 126, 234, 0.8),
+                0 0 30px rgba(102, 126, 234, 0.4);
+            margin-bottom: clamp(8px, 1.5vh, 15px);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+            word-wrap: break-word;
+        }
+
+        .puzzle-counter {
+            font-size: clamp(0.85rem, 2.8vw, 1.2rem);
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+            font-weight: 600;
+        }
+
+        .hint-box {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            border-radius: clamp(12px, 2.5vw, 20px);
+            padding: clamp(12px, 3vh, 25px);
+            margin-bottom: clamp(15px, 3vh, 35px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 
+                0 8px 20px rgba(0, 0, 0, 0.3),
+                inset 0 0 20px rgba(255, 255, 255, 0.05);
+            animation: hintPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 20px rgba(255, 215, 0, 0.3); }
+            50% { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 40px rgba(255, 215, 0, 0.6); }
+        }
+
+        .hint-text {
+            font-size: clamp(0.8rem, 2.5vw, 1.2rem);
+            line-height: 1.5;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            word-wrap: break-word;
+        }
+
+        .puzzle-content {
+            margin-bottom: clamp(15px, 3vh, 35px);
+        }
+
+        .puzzle-grid {
+            display: grid;
+            gap: clamp(8px, 2vw, 18px);
+            justify-content: center;
+            margin-bottom: clamp(12px, 2.5vh, 30px);
+            width: 100%;
+        }
+
+        .grid-3x3 {
+            grid-template-columns: repeat(3, 1fr);
+            max-width: min(320px, 80vw);
+            margin: 0 auto;
+        }
+
+        .grid-4x2 {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: min(400px, 85vw);
+            margin: 0 auto;
+        }
+
+        .grid-item {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: clamp(8px, 2vw, 15px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1.2rem, 4.5vw, 2rem);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            touch-action: manipulation;
+            min-height: clamp(50px, 15vw, 100px);
+        }
+
+        .grid-item:active {
+            transform: scale(0.95);
+        }
+
+        .grid-item.selected {
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.6), rgba(56, 142, 60, 0.6));
+            border-color: #4caf50;
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.5);
+        }
+
+        .grid-item.correct {
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.9), rgba(56, 142, 60, 0.9));
+            border-color: #4caf50;
+            animation: correctPulse 0.6s ease;
+        }
+
+        .grid-item.wrong {
+            background: linear-gradient(135deg, rgba(244, 67, 54, 0.7), rgba(211, 47, 47, 0.7));
+            border-color: #f44336;
+            animation: wrongShake 0.6s ease;
+        }
+
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); box-shadow: 0 0 30px rgba(76, 175, 80, 1); }
+            100% { transform: scale(1.05); }
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .input-area {
+            margin-bottom: clamp(12px, 2.5vh, 25px);
+        }
+
+        .puzzle-question {
+            font-size: clamp(0.9rem, 3vw, 1.6rem);
+            margin-bottom: clamp(12px, 2.5vh, 25px);
+            color: #fff;
+            font-weight: 600;
+            line-height: 1.4;
+            word-wrap: break-word;
+            padding: 0 clamp(5px, 2vw, 15px);
+        }
+
+        .puzzle-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: clamp(10px, 2vw, 15px);
+            padding: clamp(10px, 2.5vh, 18px);
+            font-size: clamp(0.9rem, 3vw, 1.3rem);
+            color: #fff;
+            text-align: center;
+            width: 100%;
+            max-width: min(320px, 80vw);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .puzzle-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .puzzle-input:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #4caf50, #45a049, #388e3c);
+            color: white;
+            border: none;
+            padding: clamp(10px, 2.5vh, 18px) clamp(20px, 5vw, 40px);
+            font-size: clamp(0.85rem, 2.8vw, 1.3rem);
+            border-radius: clamp(18px, 4vw, 30px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            touch-action: manipulation;
+            width: auto;
+            min-width: clamp(140px, 35vw, 200px);
+        }
+
+        .submit-btn:active {
+            transform: scale(0.95);
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 500;
+            padding: clamp(15px, 4vw, 40px);
+        }
+
+        .game-title {
+            font-size: clamp(1.8rem, 7vw, 5rem);
+            color: #fff;
+            margin-bottom: clamp(12px, 2.5vh, 25px);
+            text-shadow: 
+                0 0 15px rgba(102, 126, 234, 1),
+                0 0 30px rgba(102, 126, 234, 0.6);
+            animation: titleGlow 3s ease-in-out infinite;
+            text-align: center;
+            font-weight: 900;
+            letter-spacing: 2px;
+            line-height: 1.2;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { 
+                text-shadow: 
+                    0 0 15px rgba(102, 126, 234, 1),
+                    0 0 30px rgba(102, 126, 234, 0.6);
+            }
+            50% { 
+                text-shadow: 
+                    0 0 25px rgba(102, 126, 234, 1),
+                    0 0 50px rgba(102, 126, 234, 0.8);
+            }
+        }
+
+        .game-subtitle {
+            font-size: clamp(0.85rem, 2.8vw, 1.4rem);
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: clamp(25px, 5vh, 50px);
+            text-align: center;
+            max-width: 92%;
+            line-height: 1.5;
+        }
+
+        .start-button {
+            padding: clamp(12px, 3vh, 25px) clamp(25px, 6vw, 50px);
+            font-size: clamp(0.9rem, 3.5vw, 1.8rem);
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52, #d32f2f);
+            color: white;
+            border: none;
+            border-radius: clamp(20px, 5vw, 40px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 2px;
+            touch-action: manipulation;
+        }
+
+        .start-button:active {
+            transform: scale(0.95);
+        }
+
+        .screamer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            animation: screamerFlash 0.15s ease infinite;
+            padding: 20px;
+        }
+
+        @keyframes screamerFlash {
+            0% { background: #000; }
+            50% { background: #fff; }
+            100% { background: #000; }
+        }
+
+        .screamer-text {
+            font-size: clamp(2.5rem, 12vw, 12rem);
+            font-weight: 900;
+            color: #ff0000;
+            text-shadow: 
+                0 0 20px #ff0000,
+                5px 5px 15px rgba(0, 0, 0, 1);
+            animation: screamerShake 0.1s ease infinite;
+            text-align: center;
+        }
+
+        @keyframes screamerShake {
+            0% { transform: translate(-10px, -10px) rotate(-2deg); }
+            25% { transform: translate(10px, -10px) rotate(2deg); }
+            50% { transform: translate(-10px, 10px) rotate(-1deg); }
+            75% { transform: translate(10px, 10px) rotate(1deg); }
+            100% { transform: translate(-10px, -10px) rotate(-2deg); }
+        }
+
+        .congratulations {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #ff6b9d, #4ecdc4, #45b7d1, #f7d794, #ff7675, #a8e6cf, #667eea);
+            background-size: 700% 700%;
+            animation: celebrationBg 4s ease infinite;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1500;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: clamp(10px, 2vh, 30px);
+        }
+
+        @keyframes celebrationBg {
+            0% { background-position: 0% 50%; }
+            25% { background-position: 100% 0%; }
+            50% { background-position: 100% 100%; }
+            75% { background-position: 0% 100%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .congrats-content {
+            text-align: center;
+            z-index: 1501;
+            animation: contentBounce 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 95%;
+        }
+
+        @keyframes contentBounce {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            60% { transform: scale(1.1) rotate(-20deg); opacity: 0.9; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .congrats-text {
+            font-size: clamp(1.5rem, 8vw, 8rem);
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 
+                0 0 20px rgba(0,0,0,0.9),
+                4px 4px 12px rgba(0,0,0,0.8);
+            margin-bottom: clamp(15px, 3vh, 40px);
+            animation: textPulse 2s ease-in-out infinite;
+            line-height: 1.1;
+        }
+
+        @keyframes textPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .birthday-photo {
+            width: clamp(120px, 30vw, 350px);
+            height: clamp(120px, 30vw, 350px);
+            border-radius: 50%;
+            border: clamp(4px, 1.2vw, 10px) solid #fff;
+            object-fit: cover;
+            animation: photoRotate 5s linear infinite;
+            margin: clamp(15px, 3vh, 40px) 0;
+            box-shadow: 
+                0 0 40px rgba(255, 255, 255, 1),
+                0 0 70px rgba(255, 255, 255, 0.6);
+        }
+
+        @keyframes photoRotate {
+            0% { transform: rotateY(0deg) scale(1); }
+            25% { transform: rotateY(90deg) scale(1.1); }
+            50% { transform: rotateY(180deg) scale(1); }
+            75% { transform: rotateY(270deg) scale(1.1); }
+            100% { transform: rotateY(360deg) scale(1); }
+        }
+
+        .birthday-message {
+            font-size: clamp(0.85rem, 3.5vw, 2.5rem);
+            color: #fff;
+            text-align: center;
+            margin: clamp(15px, 3vh, 40px);
+            text-shadow: 
+                0 0 15px rgba(0,0,0,0.9),
+                3px 3px 8px rgba(0,0,0,0.8);
+            max-width: 95%;
+            animation: messageSlide 2s cubic-bezier(0.175, 0.885, 0.32, 1.275) 1.8s both;
+            line-height: 1.4;
+            font-weight: 700;
+        }
+
+        @keyframes messageSlide {
+            from { transform: translateY(80px) scale(0.9); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .effects-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        /* Landscape phone */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .puzzle-container {
+                max-height: 92vh;
+                padding: clamp(10px, 2vh, 20px);
+            }
+            
+            .congrats-text {
+                font-size: clamp(1.2rem, 6vh, 3rem);
+            }
+            
+            .birthday-photo {
+                width: clamp(80px, 20vh, 150px);
+                height: clamp(80px, 20vh, 150px);
+            }
+            
+            .birthday-message {
+                font-size: clamp(0.7rem, 2.5vh, 1.2rem);
+            }
+        }
+
+        /* Tablet hover effects */
+        @media (min-width: 768px) and (hover: hover) {
+            .grid-item:hover {
+                transform: scale(1.1);
+                box-shadow: 0 12px 25px rgba(102, 126, 234, 0.5);
+            }
+            
+            .submit-btn:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 10px 30px rgba(76, 175, 80, 0.6);
+            }
+            
+            .start-button:hover {
+                transform: translateY(-5px) scale(1.05);
+                box-shadow: 0 15px 40px rgba(255, 107, 107, 0.6);
+            }
+        }
+
+        /* Desktop */
+        @media (min-width: 1025px) and (hover: hover) {
+            .grid-item:hover {
+                transform: scale(1.15) translateY(-5px);
+                box-shadow: 0 15px 35px rgba(102, 126, 234, 0.5);
+            }
+            
+            .submit-btn:hover {
+                transform: translateY(-5px) scale(1.05);
+                box-shadow: 0 15px 40px rgba(76, 175, 80, 0.6);
+            }
+            
+            .start-button:hover {
+                transform: translateY(-8px) scale(1.08);
+                box-shadow: 0 20px 50px rgba(255, 107, 107, 0.6);
+            }
+        }
+
+        /* Very small screens */
+        @media (max-width: 360px) {
+            .puzzle-container {
+                padding: 15px 10px;
+            }
+            
+            .grid-3x3 {
+                max-width: 85vw;
+            }
+            
+            .grid-4x2 {
+                max-width: 90vw;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="animated-bg"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="start-screen" id="startScreen">
+        <div class="game-title">🧠 ЛАБИРИНТ РАЗУМА</div>
+        <div class="game-subtitle">
+            Думаешь, ты достаточно умён, чтобы решить эти головоломки?<br>
+            Если дойдешь до конца, тебя ждет СЮРПРИЗ😱
+        </div>
+        <button class="start-button" id="startButton">ПРИНЯТЬ ВЫЗОВ</button>
+    </div>
+
+    <div class="game-container" id="gameContainer" style="display: none;">
+        <div class="puzzle-container">
+            <div class="puzzle-header">
+                <h2 class="puzzle-title" id="puzzleTitle">Загрузка задания...</h2>
+                <div class="puzzle-counter" id="puzzleCounter">Этап 1 из 7</div>
+            </div>
+
+            <div class="hint-box">
+                <div class="hint-text" id="hintText">Приготовься к первой головоломке...</div>
+            </div>
+
+            <div class="puzzle-content" id="puzzleContent"></div>
+
+            <button class="submit-btn" id="submitBtn" style="display: none;">
+                Отправить ответ
+            </button>
+        </div>
+    </div>
+
+    <div class="screamer-overlay" id="screamerOverlay">
+        <div class="screamer-text" id="screamerText">СЮРПРИЗ!</div>
+    </div>
+
+    <div class="congratulations" id="congratulations">
+        <div class="congrats-content">
+            <div class="congrats-text">🎉 С 18-ЛЕТИЕМ, АРДИНАТ! 🎉</div>
+            <img src=".//img/Ardinat_1.jpg" alt="Alexander" class="birthday-photo">
+            <div class="birthday-message">
+                Ты официально стал взрослым!<br>
+                С днём рождения!,<br>
+                Пусть каждый твой день приносит новые смыслы,<br>
+                а жизнь идёт своим путём, оставляя за собой только ценное и настоящее.<br><br>
+                🎂Желаю ясности мыслей и силы идти своим путём. 🎂<br>
+                📱💫🎌
+            </div>
+        </div>
+        <div class="effects-container" id="effectsContainer"></div>
+    </div>
+
+    <script>
+        class MindMazeGame {
+            constructor() {
+                this.currentPuzzle = 0;
+                this.totalPuzzles = 7;
+                this.audioContext = null;
+                this.selectedAnswer = null;
+                this.backgroundMusicInterval = null;
+                this.birthdayMusicTimeout = null;
+
+                this.puzzles = [
+                    {
+                        title: "Детектив шаблонов",
+                        hint: "Что идёт дальше? Даже видеоредакторы знают, что всё дело в шаблонах... 📱✨",
+                        type: "grid",
+                        pattern: ["📱", "💻", "📱", "💻", "📱", "?"],
+                        answer: "💻",
+                        options: ["📱", "💻", "🎥", "📺"]
+                    },
+                    {
+                        title: "Математика фигня",
+                        hint: "Подсказка: Ты планируешь постить по 3 сториса в день. В понедельник добавил 2 лишних, во вторник решил пропустить 1, в среду удвоил обычное количество, а в четверг уменьшил на 2. Сколько сторис будет за неделю, если в остальные дни всё по обычному плану?",
+                        type: "input",
+                        question: "5×(4−(−1))+2×3−8 = ?",
+                        answer: "23"
+                    },
+                    {
+                        title: "Не люблю дорамы",
+                        hint: "В каком языке есть символы типа 안녕하세요? Кто-то из нас его изучает... 🤔",
+                        type: "input",
+                        question: "Этот азиатский язык использует письменность хангыль:",
+                        answer: "Корейский"
+                    },
+                    {
+                        title: "Я прошел пубертат",
+                        hint: "«Ард: Если к моему возрасту на позапрошлый день рождения прибавить столько лет, сколько мне будет через год, а затем вычесть столько лет, сколько мне было один год назад, получится мой возраст сегодня",
+                        type: "input",
+                        question: "20−(−5)−7−(−3)+(−3)=?",
+                        answer: "18"
+                    },
+                    {
+                        title: "Сетка соцсетей",
+                        hint: "Найди закономерность: Сторис, Посты, Рилсы... Что подходит под инста-вайб? 📸",
+                        type: "grid",
+                        pattern: ["📸", "🎥", "📱", "📸", "🎥", "?"],
+                        answer: "📱",
+                        options: ["📱", "💻", "🎮", "📺"]
+                    },
+                    {
+                        title: "Любимый сериал/фильм/аниме",
+                        hint: "За стенами мир крошится в прах, Тени огромные движутся в страх. Чудовище внутри скрывает себя, Кто спасёт человечество — угадай меня.",
+                        type: "input",
+                        question: "Название сериал/фильм/аниме",
+                        answer: "Атака Титанов"
+                    },
+                    {
+                        title: "Главный вопрос",
+                        hint: "Кто самый крутой 18-летний корееизучающий видеоредактор и инста-звезда? 😎",
+                        type: "input",
+                        question: "Его имя начинается на 'А' и заканчивается на 'т':",
+                        answer: "Ардинат"
+                    }
+                ];
+            }
+
+            initAudio() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.playBackgroundMusic();
+                } catch (e) {
+                    console.log('Audio not supported');
+                }
+            }
+
+            playBackgroundMusic() {
+                if (!this.audioContext) return;
+
+                const ambientMelody = [
+                    {freq: 329.63, dur: 1.2}, // E4
+                    {freq: 392.00, dur: 0.8}, // G4
+                    {freq: 440.00, dur: 1.0}, // A4
+                    {freq: 493.88, dur: 0.6}, // B4
+                    {freq: 523.25, dur: 1.4}, // C5
+                    {freq: 493.88, dur: 0.8}, // B4
+                    {freq: 440.00, dur: 1.0}, // A4
+                    {freq: 392.00, dur: 1.2}, // G4
+                    {freq: 349.23, dur: 0.8}, // F4
+                    {freq: 329.63, dur: 1.6}  // E4
+                ];
+
+                let noteIndex = 0;
+
+                const playNote = () => {
+                    if (!this.audioContext) return;
+
+                    const note = ambientMelody[noteIndex];
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+
+                    oscillator.frequency.setValueAtTime(note.freq, this.audioContext.currentTime);
+                    oscillator.type = 'sine';
+
+                    gainNode.gain.setValueAtTime(0.08, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + note.dur);
+
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + note.dur);
+
+                    noteIndex = (noteIndex + 1) % ambientMelody.length;
+                };
+
+                this.backgroundMusicInterval = setInterval(playNote, 900);
+            }
+
+            stopBackgroundMusic() {
+                if (this.backgroundMusicInterval) {
+                    clearInterval(this.backgroundMusicInterval);
+                    this.backgroundMusicInterval = null;
+                }
+            }
+
+            playSound(frequency, duration, type) {
+                if (!this.audioContext) return;
+
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+
+                oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+                oscillator.type = type || 'sine';
+
+                gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+
+            playScreamerSound() {
+                if (!this.audioContext) return;
+
+                for (let i = 0; i < 8; i++) {
+                    setTimeout(() => {
+                        this.playSound(900 + Math.random() * 500, 0.25, 'sawtooth');
+                    }, i * 80);
+                }
+            }
+
+            playBirthdayMusic() {
+                if (!this.audioContext) return;
+
+                const happyBirthdayNotes = [
+                    {freq: 264, dur: 0.5}, {freq: 264, dur: 0.5},
+                    {freq: 297, dur: 1}, {freq: 264, dur: 1},
+                    {freq: 352, dur: 1}, {freq: 330, dur: 2},
+                    {freq: 264, dur: 0.5}, {freq: 264, dur: 0.5},
+                    {freq: 297, dur: 1}, {freq: 264, dur: 1},
+                    {freq: 396, dur: 1}, {freq: 352, dur: 2},
+                    {freq: 264, dur: 0.5}, {freq: 264, dur: 0.5},
+                    {freq: 528, dur: 1}, {freq: 440, dur: 1},
+                    {freq: 352, dur: 1}, {freq: 330, dur: 1}, {freq: 297, dur: 1.5}
+                ];
+
+                let time = this.audioContext.currentTime + 0.3;
+
+                happyBirthdayNotes.forEach(note => {
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+
+                    oscillator.frequency.setValueAtTime(note.freq, time);
+                    oscillator.type = 'triangle';
+
+                    gainNode.gain.setValueAtTime(0.25, time);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, time + note.dur);
+
+                    oscillator.start(time);
+                    oscillator.stop(time + note.dur);
+
+                    time += note.dur * 0.85;
+                });
+
+                this.birthdayMusicTimeout = setTimeout(() => this.playBirthdayMusic(), time * 1000 + 1000);
+            }
+
+            stopBirthdayMusic() {
+                if (this.birthdayMusicTimeout) {
+                    clearTimeout(this.birthdayMusicTimeout);
+                    this.birthdayMusicTimeout = null;
+                }
+            }
+
+            displayPuzzle() {
+                const puzzle = this.puzzles[this.currentPuzzle];
+
+                document.getElementById('puzzleTitle').textContent = puzzle.title;
+                document.getElementById('puzzleCounter').textContent = `Этап ${this.currentPuzzle + 1} из ${this.totalPuzzles}`;
+                document.getElementById('hintText').textContent = puzzle.hint;
+
+                const content = document.getElementById('puzzleContent');
+                content.innerHTML = '';
+
+                if (puzzle.type === 'grid') {
+                    const grid = document.createElement('div');
+                    grid.className = 'puzzle-grid grid-3x3';
+
+                    puzzle.pattern.forEach(item => {
+                        const gridItem = document.createElement('div');
+                        gridItem.className = 'grid-item';
+                        gridItem.textContent = item;
+
+                        if (item === '?') {
+                            gridItem.style.background = 'rgba(255, 215, 0, 0.3)';
+                            gridItem.style.borderColor = '#ffd700';
+                        }
+
+                        grid.appendChild(gridItem);
+                    });
+
+                    const optionsGrid = document.createElement('div');
+                    optionsGrid.className = 'puzzle-grid grid-4x2';
+                    optionsGrid.style.marginTop = '25px';
+
+                    puzzle.options.forEach(option => {
+                        const optionItem = document.createElement('div');
+                        optionItem.className = 'grid-item';
+                        optionItem.textContent = option;
+                        optionItem.setAttribute('data-answer', option);
+                        optionItem.onclick = () => this.selectGridAnswer(option, optionItem);
+                        optionsGrid.appendChild(optionItem);
+                    });
+
+                    content.appendChild(grid);
+                    content.appendChild(optionsGrid);
+                } else if (puzzle.type === 'input') {
+                    const questionDiv = document.createElement('div');
+                    questionDiv.className = 'puzzle-question';
+                    questionDiv.textContent = puzzle.question;
+
+                    const inputArea = document.createElement('div');
+                    inputArea.className = 'input-area';
+
+                    const input = document.createElement('input');
+                    input.className = 'puzzle-input';
+                    input.type = 'text';
+                    input.placeholder = 'Введите ответ...';
+                    input.id = 'answerInput';
+
+                    input.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            this.checkAnswer();
+                        }
+                    });
+
+                    inputArea.appendChild(input);
+                    content.appendChild(questionDiv);
+                    content.appendChild(inputArea);
+
+                    setTimeout(() => input.focus(), 100);
+                }
+
+                document.getElementById('submitBtn').style.display = 'block';
+            }
+
+            selectGridAnswer(answer, element) {
+                document.querySelectorAll('.grid-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+                element.classList.add('selected');
+                this.selectedAnswer = answer;
+            }
+
+            checkAnswer() {
+                const puzzle = this.puzzles[this.currentPuzzle];
+                let userAnswer;
+
+                if (puzzle.type === 'grid') {
+                    userAnswer = this.selectedAnswer;
+                } else {
+                    const input = document.getElementById('answerInput');
+                    userAnswer = input ? input.value.toLowerCase().trim() : '';
+                }
+
+                if (userAnswer === puzzle.answer.toLowerCase()) {
+                    this.playSound(700, 0.3, 'triangle');
+                    this.correctAnswer();
+                } else {
+                    this.playSound(180, 0.5, 'sawtooth');
+                    this.wrongAnswer();
+                }
+            }
+
+            correctAnswer() {
+                document.querySelectorAll('.grid-item.selected').forEach(item => {
+                    item.classList.add('correct');
+                });
+
+                setTimeout(() => {
+                    this.currentPuzzle++;
+                    if (this.currentPuzzle >= this.totalPuzzles) {
+                        this.showScreamer();
+                    } else {
+                        this.displayPuzzle();
+                    }
+                }, 1500);
+            }
+
+            wrongAnswer() {
+                const input = document.getElementById('answerInput');
+                if (input) {
+                    input.style.animation = 'wrongShake 0.6s ease';
+                    setTimeout(() => {
+                        input.style.animation = '';
+                        input.value = '';
+                        input.focus();
+                    }, 600);
+                }
+
+                document.querySelectorAll('.grid-item.selected').forEach(item => {
+                    item.classList.add('wrong');
+                });
+
+                setTimeout(() => {
+                    document.querySelectorAll('.grid-item.wrong').forEach(item => {
+                        item.classList.remove('wrong', 'selected');
+                    });
+                }, 600);
+            }
+
+            showScreamer() {
+                document.getElementById('gameContainer').style.display = 'none';
+
+                const screamer = document.getElementById('screamerOverlay');
+                screamer.style.display = 'flex';
+
+                this.playScreamerSound();
+
+                const screamerText = document.getElementById('screamerText');
+                const messages = ['СЮРПРИЗ!', 'ПОПАЛСЯ!', 'С ДНЁМ РОЖДЕНИЯ!'];
+                let messageIndex = 0;
+
+                const changeMessage = setInterval(() => {
+                    screamerText.textContent = messages[messageIndex];
+                    messageIndex = (messageIndex + 1) % messages.length;
+                }, 180);
+
+                setTimeout(() => {
+                    clearInterval(changeMessage);
+                    screamer.style.display = 'none';
+                    this.showBirthdayCelebration();
+                }, 3000);
+            }
+
+            showBirthdayCelebration() {
+                this.stopBackgroundMusic();
+
+                const celebration = document.getElementById('congratulations');
+                celebration.style.display = 'flex';
+
+                setTimeout(() => {
+                    this.playBirthdayMusic();
+                }, 600);
+
+                this.createCelebrationEffects();
+            }
+
+            createCelebrationEffects() {
+                const container = document.getElementById('effectsContainer');
+
+                for (let i = 0; i < 200; i++) {
+                    setTimeout(() => {
+                        const confetti = document.createElement('div');
+                        confetti.style.position = 'absolute';
+                        confetti.style.width = `${8 + Math.random() * 6}px`;
+                        confetti.style.height = `${8 + Math.random() * 6}px`;
+                        confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, ${50 + Math.random() * 20}%)`;
+                        confetti.style.left = Math.random() * 100 + 'vw';
+                        confetti.style.top = '-20px';
+                        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                        confetti.style.animation = `confettiFall ${2 + Math.random() * 3}s linear`;
+                        confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                        confetti.style.boxShadow = `0 0 10px ${confetti.style.backgroundColor}`;
+
+                        container.appendChild(confetti);
+
+                        setTimeout(() => confetti.remove(), 5000);
+                    }, i * 40);
+                }
+
+                const balloons = ['🎈', '🎂', '🎉', '🎊', '🎁', '🎀', '🌟', '✨', '🎵', '🎸'];
+                balloons.forEach((balloon, i) => {
+                    setTimeout(() => {
+                        const balloonEl = document.createElement('div');
+                        balloonEl.style.position = 'absolute';
+                        balloonEl.style.fontSize = 'clamp(2rem, 6vw, 4.5rem)';
+                        balloonEl.style.left = (5 + i * 9) + 'vw';
+                        balloonEl.style.top = '75vh';
+                        balloonEl.textContent = balloon;
+                        balloonEl.style.animation = `balloonFloat ${4 + Math.random() * 2}s ease-in-out infinite`;
+                        balloonEl.style.animationDelay = (i * 0.25) + 's';
+                        balloonEl.style.filter = `drop-shadow(0 0 10px rgba(255,255,255,0.8)) hue-rotate(${i * 36}deg)`;
+                        balloonEl.style.pointerEvents = 'none';
+
+                        container.appendChild(balloonEl);
+                    }, i * 250);
+                });
+
+                for (let i = 0; i < 30; i++) {
+                    setTimeout(() => {
+                        const firework = document.createElement('div');
+                        firework.style.position = 'absolute';
+                        firework.style.left = (20 + Math.random() * 60) + 'vw';
+                        firework.style.top = (20 + Math.random() * 40) + 'vh';
+                        firework.style.width = '8px';
+                        firework.style.height = '8px';
+                        firework.style.borderRadius = '50%';
+                        const color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                        firework.style.backgroundColor = color;
+                        firework.style.boxShadow = `0 0 30px ${color}`;
+                        firework.style.animation = 'fireworkBurst 2s ease-out';
+
+                        container.appendChild(firework);
+
+                        setTimeout(() => firework.remove(), 2000);
+                    }, i * 300);
+                }
+            }
+        }
+
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        const game = new MindMazeGame();
+
+        window.addEventListener('load', () => {
+            createParticles();
+
+            document.getElementById('startButton').addEventListener('click', () => {
+                game.initAudio();
+                document.getElementById('startScreen').style.display = 'none';
+                document.getElementById('gameContainer').style.display = 'flex';
+                game.displayPuzzle();
+            });
+
+            document.getElementById('submitBtn').addEventListener('click', () => {
+                game.checkAnswer();
+            });
+        });
+
+        const styles = document.createElement('style');
+        styles.textContent = `
+            @keyframes confettiFall {
+                0% { 
+                    transform: translateY(-20px) rotate(0deg); 
+                    opacity: 1; 
+                }
+                100% { 
+                    transform: translateY(100vh) rotate(${360 + Math.random() * 360}deg); 
+                    opacity: 0; 
+                }
+            }
+            
+            @keyframes balloonFloat {
+                0%, 100% { 
+                    transform: translateY(0) rotate(-5deg) scale(1); 
+                }
+                25% { 
+                    transform: translateY(-40px) rotate(5deg) scale(1.1); 
+                }
+                50% { 
+                    transform: translateY(-20px) rotate(-3deg) scale(1.05); 
+                }
+                75% { 
+                    transform: translateY(-30px) rotate(3deg) scale(1.08); 
+                }
+            }
+            
+            @keyframes fireworkBurst {
+                0% { 
+                    transform: scale(0); 
+                    opacity: 1; 
+                }
+                50% { 
+                    transform: scale(3); 
+                    opacity: 0.9; 
+                }
+                100% { 
+                    transform: scale(6); 
+                    opacity: 0; 
+                }
+            }
+        `;
+        document.head.appendChild(styles);
+
+        document.addEventListener('contextmenu', e => e.preventDefault());
+    </script>
+</body>
+</html>
